@@ -1,0 +1,56 @@
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+
+class AppError(Exception):
+    """我們自己丟的錯誤：帶 狀態碼、code、message"""
+    def __init__(self, status_code: int, code: str, message: str):
+        self.status_code = status_code
+        self.code = code
+        self.message = message
+
+
+def error_body(code: str, message: str, details=None) -> dict:
+    """所有錯誤共用的形狀，只在這裡定義一次"""
+    return {"error": {"code": code, "message": message, "details": details}}
+
+async def app_error_handler(request: Request, exc: AppError):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=error_body(exc.code, exc.message),
+    )
+
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    details = [
+        {
+            "field": ".".join(str(part) for part in err["loc"]),
+            "message": err["msg"],
+            "type": err["type"],
+        }
+        for err in exc.errors()
+    ]
+    return JSONResponse(
+        status_code=422,
+        content=error_body("VALIDATION_ERROR", "Request validation failed", details),
+    )
+
+HTTP_CODES = {
+    404: "NOT_FOUND",
+    405: "METHOD_NOT_ALLOWED",
+}
+
+
+async def http_error_handler(request: Request, exc: StarletteHTTPException):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=error_body(HTTP_CODES.get(exc.status_code, "HTTP_ERROR"), str(exc.detail)),
+        headers=getattr(exc, "headers", None),
+    )
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(AppError, app_error_handler)
+    app.add_exception_handler(RequestValidationError, validation_error_handler)
+    app.add_exception_handler(StarletteHTTPException, http_error_handler)
