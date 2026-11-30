@@ -1,9 +1,11 @@
+from errors import register_error_handlers
 from fastapi import FastAPI
 from routes import router as items_router
 from routes_usage import router as usage_router
 from routes_suggestions import router as suggestions_router
 
 app = FastAPI()
+register_error_handlers(app)
 
 @app.get("/health")
 def health():

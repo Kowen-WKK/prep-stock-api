@@ -1,11 +1,12 @@
 from database import get_db
 from datetime import date, timedelta
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from models import Item, Usage
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from schemas import UsageCreate, UsageOut,UsageWithItem
 from utils import today_london
+from errors import AppError
 
 router = APIRouter(prefix="/usage", tags=["usage"])
 
@@ -15,7 +16,7 @@ def create_usage(payload: UsageCreate, db: Session = Depends(get_db)):
     # 1. 先確認品項存在
     item = db.query(Item).filter(Item.id == payload.item_id).with_for_update().first()
     if item is None:
-        raise HTTPException(status_code=404, detail="Item not found")
+        raise AppError(404, "ITEM_NOT_FOUND", f"Item {payload.item_id} not found")
 
     # 2. 扣存貨前先記下原本的存貨，算出不夠的量
     stock_before = item.quantity
@@ -60,19 +61,13 @@ def list_usage(
 
     # 2. 檢查 start 不能晚於 end
     if start > end:
-        raise HTTPException(
-            status_code=400,
-            detail="start 不能晚於 end",
-        )
+        raise AppError(422, "INVALID_DATE_RANGE", "start must not be later than end")
 
     # 3. 檢查品項存在（跟 GET /items/{id} 一樣）
     item = db.query(Item).filter(Item.id == item_id).first()
 
     if not item:
-        raise HTTPException(
-            status_code=404,
-            detail="Item not found",
-        )
+        raise AppError(404, "ITEM_NOT_FOUND", f"Item {item_id} not found")
 
     # 4. 組查詢、執行、回傳
     stmt = (
