@@ -1,6 +1,6 @@
 from datetime import datetime, date
 from decimal import Decimal
-from sqlalchemy import Numeric, Text, DateTime, func, CheckConstraint, ForeignKey
+from sqlalchemy import Numeric, Text, DateTime, func, CheckConstraint, ForeignKey, Integer
 from sqlalchemy.orm import Mapped, mapped_column
 from database import Base
 
@@ -27,3 +27,4 @@ class Usage(Base):
     item_id: Mapped[int] = mapped_column(ForeignKey("items.id"))
     used_on: Mapped[date] = mapped_column(server_default=func.current_date())
     quantity: Mapped[int]
+    shortfall: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
