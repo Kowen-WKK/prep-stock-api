@@ -17,12 +17,23 @@ def create_usage(payload: UsageCreate, db: Session = Depends(get_db)):
     if item is None:
         raise HTTPException(status_code=404, detail="Item not found")
 
-    # 2. 建立紀錄：日期由系統決定，只能是今天
-    usage = Usage(item_id=item.id, quantity=payload.quantity, used_on=today_london())
-    db.add(usage)
-    item.quantity = max(item.quantity - payload.quantity, 0)
+    # 2. 扣存貨前先記下原本的存貨，算出不夠的量
+    stock_before = item.quantity
+    shortfall = max(payload.quantity - stock_before, 0)
+    item.quantity = max(stock_before - payload.quantity, 0)
 
-    # 3. 存進資料庫
+    # 3. 建立紀錄：日期由系統決定，只能是今天
+    usage = Usage(
+        item_id=item.id,
+        quantity=payload.quantity,
+        used_on=today_london(),
+        shortfall=shortfall,
+    )
+    db.add(usage)
+
+    raise RuntimeError("rollback test")
+
+    # 4. 存進資料庫
     try:
         db.commit()
     except Exception:
