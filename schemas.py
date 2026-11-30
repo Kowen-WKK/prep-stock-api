@@ -1,11 +1,16 @@
-from pydantic import BaseModel, Field, ConfigDict
 from datetime import datetime, date
+from pydantic import BaseModel, Field, ConfigDict, StringConstraints
+from typing import Annotated
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+Unit = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
 
 
 class ItemCreate(BaseModel):   # 對方送進來的
-    name: str = Field(min_length=1, max_length=50)
+    model_config = ConfigDict(extra="forbid")
+    name: Name
     quantity: int = Field(ge=0)
-    unit: str = "bag"
+    unit: Unit = "bag"
     safety_stock: int = Field(ge=0, default=0)
 
 class ItemOut(BaseModel):
@@ -19,7 +24,8 @@ class ItemOut(BaseModel):
 
 
 class UsageCreate(BaseModel):      # 使用者送進來的
-    item_id: int
+    model_config = ConfigDict(extra="forbid")
+    item_id: int = Field(gt=0)
     quantity: int = Field(gt=0)
 
 
@@ -46,6 +52,10 @@ class SuggestionItem(BaseModel):
     avg_usage: float | None      # 8 週內沒紀錄 → null
     days_used: int
     based_on_dates: list[date]
+    forecast: int | None         # 預估明天用量（整包，無條件進位）
+    safety_stock: int
+    current_stock: int
+    suggested: int | None        # 建議備料量；沒資料 → null
 
 
 class SuggestionsOut(BaseModel):
