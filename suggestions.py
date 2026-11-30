@@ -17,6 +17,14 @@ def pick_recent_days(daily_totals: dict[date, int], target: date, n: int = 4) ->
     same_type = sorted((d for d in daily_totals if is_same_type(d, target)), reverse=True)
     return same_type[:n]
 
+def compute_suggested(total: int, days: int, safety_stock: int, stock: int) -> tuple[int | None, int | None]:
+    """回傳 (預估用量, 建議備料量)；沒資料時兩個都是 None"""
+    if days == 0:
+        return None, None
+    forecast = -(-total // days)                       # 無條件進位，全程整數
+    suggested = max(0, forecast + safety_stock - stock)
+    return forecast, suggested
+
 
 def build_suggestions(db: Session, today: date) -> dict:
     tomorrow = today + timedelta(days=1)
@@ -37,7 +45,9 @@ def build_suggestions(db: Session, today: date) -> dict:
     for item in db.scalars(select(Item).order_by(Item.id)).all():
         daily = totals.get(item.id, {})
         days = pick_recent_days(daily, tomorrow)
-        avg = round(sum(daily[d] for d in days) / len(days), 2) if days else None
+        total = sum(daily[d] for d in days)
+        avg = round(total / len(days), 2) if days else None
+        forecast, suggested = compute_suggested(total, len(days), item.safety_stock, item.quantity)
         items.append({
             "item_id": item.id,
             "name": item.name,
@@ -45,8 +55,12 @@ def build_suggestions(db: Session, today: date) -> dict:
             "avg_usage": avg,
             "days_used": len(days),
             "based_on_dates": days,
+            "forecast": forecast,
+            "safety_stock": item.safety_stock,
+            "current_stock": item.quantity,
+            "suggested": suggested,
         })
-
+        
     return {
         "target_date": tomorrow,
         "day_type": "saturday" if tomorrow.weekday() == 5 else "other",

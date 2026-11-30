@@ -46,6 +46,10 @@ class SuggestionItem(BaseModel):
     avg_usage: float | None      # 8 週內沒紀錄 → null
     days_used: int
     based_on_dates: list[date]
+    forecast: int | None         # 預估明天用量（整包，無條件進位）
+    safety_stock: int
+    current_stock: int
+    suggested: int | None        # 建議備料量；沒資料 → null
 
 
 class SuggestionsOut(BaseModel):
