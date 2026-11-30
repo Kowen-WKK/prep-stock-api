@@ -30,9 +30,7 @@ def create_usage(payload: UsageCreate, db: Session = Depends(get_db)):
         shortfall=shortfall,
     )
     db.add(usage)
-
-    raise RuntimeError("rollback test")
-
+    
     # 4. 存進資料庫
     try:
         db.commit()
