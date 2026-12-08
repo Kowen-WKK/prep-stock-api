@@ -31,14 +31,8 @@ def create_usage(payload: UsageCreate, db: Session = Depends(get_db)):
         shortfall=shortfall,
     )
     db.add(usage)
-    
-    # 4. 存進資料庫
-    try:
-        db.commit()
-    except Exception:
-        db.rollback()
-        raise
-
+    # 4. 存進資料庫（失敗時由 get_db 的 close() 自動 rollback）
+    db.commit()
     db.refresh(usage)        # 拿到資料庫給的 id
     return {
         "id": usage.id,
