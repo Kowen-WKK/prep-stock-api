@@ -1,3 +1,5 @@
+import logging
+
 from database import get_db
 from datetime import date, timedelta
 from fastapi import APIRouter, Depends, status
@@ -7,6 +9,8 @@ from sqlalchemy.orm import Session
 from schemas import UsageCreate, UsageOut,UsageWithItem
 from utils import today_london
 from errors import AppError
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/usage", tags=["usage"])
 
@@ -33,6 +37,13 @@ def create_usage(payload: UsageCreate, db: Session = Depends(get_db)):
     db.add(usage)
     # 4. 存進資料庫（失敗時由 get_db 的 close() 自動 rollback）
     db.commit()
+
+    if shortfall > 0:
+        logger.warning(
+            "Stock shortfall: item %s (%s) used %s, stock was %s, short by %s", 
+            item.id, item.name, payload.quantity, stock_before, shortfall
+        )
+
     db.refresh(usage)        # 拿到資料庫給的 id
     return {
         "id": usage.id,
