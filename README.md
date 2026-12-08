@@ -173,4 +173,4 @@ Values sent by the client are never logged. Validation errors log only the names
 - **Manager permissions (correcting or back-filling usage).** Regular staff can only record today's usage. When a record is wrong or a day was missed, a manager would need to correct the record or add one for a past date. Reviewing cases where usage was more than the stock also belongs here. This needs login and role-based permissions, which are outside the current scope.
 
 ## Project status
-In progress — week 10 of 26.
+In progress — week 12 of 26.
