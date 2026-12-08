@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from sqlalchemy.exc import OperationalError
 
 
 class AppError(Exception):
@@ -49,8 +50,22 @@ async def http_error_handler(request: Request, exc: StarletteHTTPException):
         headers=getattr(exc, "headers", None),
     )
 
+async def unhandled_error_handler(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=500,
+        content=error_body("INTERNAL_ERROR", "An unexpected error occurred."),
+    )
+
+async def db_unavailable_handler(request: Request, exc: OperationalError):
+    return JSONResponse(
+        status_code=503,
+        content=error_body("DATABASE_UNAVAILABLE", "The service is temporarily unavailable. Please try again shortly."),
+    )
+
 
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, app_error_handler)
     app.add_exception_handler(RequestValidationError, validation_error_handler)
     app.add_exception_handler(StarletteHTTPException, http_error_handler)
+    app.add_exception_handler(Exception, unhandled_error_handler)
+    app.add_exception_handler(OperationalError, db_unavailable_handler)
