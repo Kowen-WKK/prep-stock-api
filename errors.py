@@ -1,8 +1,12 @@
+import logging
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy.exc import OperationalError
+
+logger = logging.getLogger(__name__)
 
 
 class AppError(Exception):
@@ -18,6 +22,10 @@ def error_body(code: str, message: str, details=None) -> dict:
     return {"error": {"code": code, "message": message, "details": details}}
 
 async def app_error_handler(request: Request, exc: AppError):
+    logger.info(
+        "%s %s -> %s %s",
+        request.method, request.url.path, exc.status_code, exc.code,
+    )
     return JSONResponse(
         status_code=exc.status_code,
         content=error_body(exc.code, exc.message),
@@ -32,6 +40,11 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
         }
         for err in exc.errors()
     ]
+    fields = [d["field"] for d in details]
+    logger.info(
+        "%s %s -> 422 VALIDATION_ERROR fields=%s",
+        request.method, request.url.path, fields,
+    )
     return JSONResponse(
         status_code=422,
         content=error_body("VALIDATION_ERROR", "Request validation failed", details),
@@ -51,12 +64,14 @@ async def http_error_handler(request: Request, exc: StarletteHTTPException):
     )
 
 async def unhandled_error_handler(request: Request, exc: Exception):
+    logger.error("Unhandled error on %s %s", request.method, request.url.path, exc_info=exc)
     return JSONResponse(
         status_code=500,
         content=error_body("INTERNAL_ERROR", "An unexpected error occurred."),
     )
 
 async def db_unavailable_handler(request: Request, exc: OperationalError):
+    logger.error("Database unavailable on %s %s: %s", request.method, request.url.path, exc)
     return JSONResponse(
         status_code=503,
         content=error_body("DATABASE_UNAVAILABLE", "The service is temporarily unavailable. Please try again shortly."),
