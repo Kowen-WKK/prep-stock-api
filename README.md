@@ -149,9 +149,21 @@ One item can have many usage records (one-to-many).
 - **Suggestions treat Saturday separately.** Saturday is the busiest day; Sunday has shorter opening hours and usage close to weekdays, so it is grouped with them.
 - **A day with no usage record is skipped, not counted as 0.** In practice an item that is in use is used every day, so a missing record means it was not logged, not that nothing was used. Counting it as 0 would make the suggestion too low.
 - **Items with usage records cannot be deleted.** Prep suggestions are calculated from past usage, so deleting that history would make them wrong. `DELETE /items/{id}` checks for usage first and returns 409 Conflict instead of letting the foreign key raise a 500 error.
-- **Database constraint errors (`IntegrityError`) are left as 500.** The API checks before writing (404 for a missing item, 409 for an item with usage), so this error should only happen if usage is recorded at the exact moment its item is being deleted. Turning every `IntegrityError` into a 409 would also hide real bugs as "conflicts", and in a staff-only app this timing is very unlikely. If it does happen, a 500 marks it as unexpected, rather than a normal conflict, so it gets investigated.
+- **Database constraint errors (`IntegrityError`) are left as 500.** The API checks before writing (404 for a missing item, 409 for an item with usage), so this error should only happen if usage is recorded at the exact moment its item is being deleted. Turning every `IntegrityError` into a 409 would also hide real bugs as "conflicts", and in a staff-only app this timing is very unlikely. If it does happen, it is logged as an error with a full traceback, so it can be investigated.
 - **Database connections time out after 3 seconds** (`connect_timeout`). Without a timeout, requests hung indefinitely while the database was down (tested: still waiting after 80+ seconds), and the server could not even reload. Now they fail fast with 503 `DATABASE_UNAVAILABLE`. With `localhost`, both the IPv6 and IPv4 addresses are tried, so it takes about 6 seconds in local development.
 - **Connections are checked before use** (`pool_pre_ping`). SQLAlchemy reuses open connections. In testing, after the database restarted, the first request picked up a dead connection and returned 503 even though the database was back. Pre-ping costs one tiny query per request and removed that error.
+- **Unknown URLs and wrong methods are not logged by the app.** These are the 404 and 405 errors raised by routing. Uvicorn's access log already records the method, path and status, and the error code adds nothing beyond the status. Once deployed, bots scanning for paths like `/wp-admin` or `/.env` would fill the log with them. `ITEM_NOT_FOUND` is still logged, because its code tells it apart from a mistyped URL.
+
+## Logging
+Logs are written to the terminal and to `logs/app.log`. The file rotates at 5 MB and keeps 3 old files; the `logs/` folder is not committed.
+
+| Level | Used for | Example |
+|---|---|---|
+| ERROR | Something needs fixing: a bug (500, logged with the full traceback) or the database being unreachable (503) | `Database unavailable on GET /items: connection timeout expired` |
+| WARNING | The system still works, but the data looks wrong | `Stock shortfall: item 5 (Truffle) used 2, stock was 0, short by 2` |
+| INFO | Expected client errors, logged with their error code | `GET /items/99999 -> 404 ITEM_NOT_FOUND` |
+
+Values sent by the client are never logged. Validation errors log only the names of the fields that failed.
 
 ## Known limitations
 - **Low-usage items are over-suggested.** Some ingredients are used only 0.2–0.3 bags a day and are recorded only when a whole bag is opened. Each record is then 1 bag, so the average comes out close to 1 bag a day. Suggestions are only reliable for items that are used and recorded every day. A future version could mark these items and estimate them from the number of days between opened bags.
@@ -161,4 +173,4 @@ One item can have many usage records (one-to-many).
 - **Manager permissions (correcting or back-filling usage).** Regular staff can only record today's usage. When a record is wrong or a day was missed, a manager would need to correct the record or add one for a past date. Reviewing cases where usage was more than the stock also belongs here. This needs login and role-based permissions, which are outside the current scope.
 
 ## Project status
-In progress — week 10 of 26.
+In progress — week 12 of 26.
