@@ -39,7 +39,7 @@ def ensure_name_available(db: Session, name: str, exclude_id: int | None = None)
 
 @router.get("", response_model=list[ItemOut])
 def list_items(db: Session = Depends(get_db)):
-    return db.scalars(select(Item)).all()
+    return db.scalars(select(Item).order_by(Item.id)).all()
 
 @router.get("/{item_id}", response_model=ItemOut)
 def get_item(item_id: int, db: Session = Depends(get_db)):
