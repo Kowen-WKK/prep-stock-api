@@ -10,6 +10,7 @@ engine = create_engine(
     DATABASE_URL,
     pool_pre_ping=True,
     connect_args={"connect_timeout": 3},
+    hide_parameters=True,   # 錯誤訊息不帶 SQL 參數，避免使用者送的值被寫進 log
 )
 SessionLocal = sessionmaker(bind=engine)
 
