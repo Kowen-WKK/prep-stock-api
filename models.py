@@ -1,5 +1,5 @@
 from datetime import datetime, date
-from sqlalchemy import Text, DateTime, func, CheckConstraint, ForeignKey, Integer
+from sqlalchemy import Text, DateTime, func, CheckConstraint, ForeignKey, Integer, Index
 from sqlalchemy.orm import Mapped, mapped_column
 from database import Base
 
@@ -14,6 +14,10 @@ class Item(Base):
     )
     unit: Mapped[str] = mapped_column(server_default="bag")
     safety_stock: Mapped[int] = mapped_column(Integer, server_default="0")
+
+
+# 品項名稱不分大小寫必須唯一（Pork 和 pork 算同一個）；由 migration a1c3e5f7b9d2 建立
+Index("uq_items_name_lower", func.lower(Item.name), unique=True)
 
 
 class Usage(Base):
