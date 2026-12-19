@@ -11,10 +11,11 @@ logger = logging.getLogger(__name__)
 
 class AppError(Exception):
     """我們自己丟的錯誤：帶 狀態碼、code、message"""
-    def __init__(self, status_code: int, code: str, message: str):
+    def __init__(self, status_code: int, code: str, message: str, details=None):
         self.status_code = status_code
         self.code = code
         self.message = message
+        self.details = details
 
 
 def error_body(code: str, message: str, details=None) -> dict:
@@ -28,7 +29,7 @@ async def app_error_handler(request: Request, exc: AppError):
     )
     return JSONResponse(
         status_code=exc.status_code,
-        content=error_body(exc.code, exc.message),
+        content=error_body(exc.code, exc.message, exc.details),
     )
 
 async def validation_error_handler(request: Request, exc: RequestValidationError):
