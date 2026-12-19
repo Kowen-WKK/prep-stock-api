@@ -5,21 +5,25 @@ from typing import Annotated
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
 Unit = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
 
+# 上限依餐廳實際情況抓寬：存貨實際最多約 50 包，一天最多約用 20 包
+MAX_STOCK = 100        # 存貨、安全庫存的上限（包）
+MAX_DAILY_USAGE = 30   # 單筆用量的上限（包）
+
 
 class ItemCreate(BaseModel):   # 對方送進來的
     model_config = ConfigDict(extra="forbid")
     name: Name
-    quantity: int = Field(ge=0)
+    quantity: int = Field(ge=0, le=MAX_STOCK)
     unit: Unit = "bag"
-    safety_stock: int = Field(ge=0, default=0)
+    safety_stock: int = Field(ge=0, le=MAX_STOCK, default=0)
 
 
 class ItemUpdate(BaseModel):   # PUT 用：四個欄位全部必填，不套預設值
     model_config = ConfigDict(extra="forbid")
     name: Name
-    quantity: int = Field(ge=0)
+    quantity: int = Field(ge=0, le=MAX_STOCK)
     unit: Unit
-    safety_stock: int = Field(ge=0)
+    safety_stock: int = Field(ge=0, le=MAX_STOCK)
 
 
 class ItemOut(BaseModel):
@@ -35,7 +39,7 @@ class ItemOut(BaseModel):
 class UsageCreate(BaseModel):      # 使用者送進來的
     model_config = ConfigDict(extra="forbid")
     item_id: int = Field(gt=0)
-    quantity: int = Field(gt=0)
+    quantity: int = Field(gt=0, le=MAX_DAILY_USAGE)
 
 
 class UsageOut(BaseModel):         # API 回傳出去的
