@@ -13,6 +13,15 @@ class ItemCreate(BaseModel):   # 對方送進來的
     unit: Unit = "bag"
     safety_stock: int = Field(ge=0, default=0)
 
+
+class ItemUpdate(BaseModel):   # PUT 用：四個欄位全部必填，不套預設值
+    model_config = ConfigDict(extra="forbid")
+    name: Name
+    quantity: int = Field(ge=0)
+    unit: Unit
+    safety_stock: int = Field(ge=0)
+
+
 class ItemOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int

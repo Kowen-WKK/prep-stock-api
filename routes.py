@@ -1,6 +1,6 @@
 from database import get_db
 from models import Item, Usage
-from schemas import ItemCreate, ItemOut
+from schemas import ItemCreate, ItemUpdate, ItemOut
 from errors import AppError
 
 from fastapi import APIRouter, Depends
@@ -55,7 +55,7 @@ def create_item(payload: ItemCreate, db: Session = Depends(get_db)):
     return item
 
 @router.put("/{item_id}", response_model=ItemOut)
-def update_item(item_id: int, data: ItemCreate, db: Session = Depends(get_db)):
+def update_item(item_id: int, data: ItemUpdate, db: Session = Depends(get_db)):
     item = find_item_or_404(db, item_id)
     ensure_name_available(db, data.name, exclude_id=item_id)
     for key, value in data.model_dump().items():
