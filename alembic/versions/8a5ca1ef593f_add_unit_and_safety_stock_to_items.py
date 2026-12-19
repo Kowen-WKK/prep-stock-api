@@ -1,7 +1,7 @@
 """add unit and safety_stock to items
 
 Revision ID: 8a5ca1ef593f
-Revises: 
+Revises: 20a07de7feb5
 Create Date: 2026-11-04 14:51:03.438982
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = '8a5ca1ef593f'
-down_revision: Union[str, Sequence[str], None] = None
+down_revision: Union[str, Sequence[str], None] = '20a07de7feb5'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
